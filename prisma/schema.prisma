@@ -1,8 +1,9 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
+
 generator client {
-  provider = "prisma-client"
+  provider = "prisma-client-js"
   output   = "../src/generated/prisma"
 }
 
@@ -10,3 +11,48 @@ datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
+
+model Customer {
+  id        Int     @id @default(autoincrement())
+  name      String
+  email     String  @unique
+
+  orders    Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id          Int      @id @default(autoincrement())
+  reference   String   @unique
+  serviceType String
+  stage       String   @default("RECEIVED")
+  stageSince  DateTime @default(now())
+  receivedOn  DateTime
+  neededBy    DateTime?
+  heldFrom    String?
+  holdReason  String?
+  isOnHold    Boolean  @default(false)
+  customerId  Int
+  customer    Customer @relation(fields: [customerId], references: [id])
+  history     OrderHistory[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model OrderHistory {
+  id          Int      @id @default(autoincrement())
+
+  orderId     Int
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  oldStage    String?
+  newStage    String
+
+  action      String
+  changedBy   String
+
+  changedAt   DateTime @default(now())
+}
+
